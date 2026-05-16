@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>吴哥窟展·流水</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  :root {
+    --bg: #12121a;
+    --bg-card: #1a1a26;
+    --gold: #c9a96e;
+    --gold-dim: rgba(201, 169, 110, 0.3);
+    --text: #d4d4d4;
+    --text-dim: #888;
+    --text-bright: #f0e6d3;
+    --nav-bg: rgba(18, 18, 26, 0.92);
+    --border: rgba(201, 169, 110, 0.12);
+  }
+
+  body {
+    font-family: -apple-system, "PingFang SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: var(--nav-bg);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; flex-wrap: wrap;
+    min-height: 56px;
+  }
+  nav a {
+    color: var(--text-dim); text-decoration: none;
+    font-size: 14px; padding: 8px 16px;
+    border-radius: 6px; transition: all 0.25s;
+    letter-spacing: 0.5px;
+  }
+  nav a:hover, nav a.active { color: var(--gold); background: var(--gold-dim); }
+  nav a.active { font-weight: 600; }
+
+  /* ── Header ── */
+  header {
+    text-align: center; padding: 100px 24px 56px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 300; color: var(--text-bright);
+    letter-spacing: 6px; margin-bottom: 12px;
+  }
+  header .sub {
+    font-size: 14px; color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+  header .divider {
+    width: 40px; height: 1px; background: var(--gold);
+    margin: 20px auto 0;
+  }
+
+  /* ── Section ── */
+  section { padding: 48px 24px 72px; max-width: 1400px; margin: 0 auto; }
+  section + section { border-top: 1px solid var(--border); }
+
+  .section-intro {
+    text-align: center; max-width: 640px; margin: 0 auto 48px;
+  }
+  .section-intro h2 {
+    font-size: 22px; font-weight: 400; color: var(--gold);
+    letter-spacing: 3px; margin-bottom: 16px;
+  }
+  .section-intro p {
+    font-size: 15px; color: var(--text-dim);
+    line-height: 2;
+  }
+
+  /* ── Sub Nav ── */
+  .sub-nav {
+    display: flex; justify-content: center; gap: 8px; margin-bottom: 36px;
+  }
+  .sub-nav button {
+    background: none; border: 1px solid var(--border);
+    color: var(--text-dim); padding: 6px 20px; border-radius: 20px;
+    cursor: pointer; font-family: inherit; font-size: 13px;
+    letter-spacing: 1px; transition: all 0.25s;
+  }
+  .sub-nav button:hover, .sub-nav button.active {
+    color: var(--gold); border-color: var(--gold); background: var(--gold-dim);
+  }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .grid-item {
+    position: relative;
+    overflow: hidden; border-radius: 4px;
+    cursor: pointer;
+    aspect-ratio: 3 / 4;
+    background: var(--bg-card);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .grid-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .grid-item img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; transition: opacity 0.3s;
+  }
+  .grid-item img.lazy { opacity: 0; }
+  .grid-item img.loaded { opacity: 1; }
+
+  /* ── Lightbox ── */
+  .lightbox {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.94);
+    align-items: center; justify-content: center;
+    animation: fadeIn 0.3s;
+  }
+  .lightbox.open { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .lightbox img {
+    max-width: 92vw; max-height: 88vh;
+    object-fit: contain; border-radius: 2px;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.6);
+  }
+  .lightbox .close {
+    position: absolute; top: 20px; right: 28px;
+    font-size: 36px; color: var(--text-dim); cursor: pointer;
+    transition: color 0.2s; line-height: 1; background: none; border: none;
+    font-family: inherit;
+  }
+  .lightbox .close:hover { color: #fff; }
+  .lightbox .arrow {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    font-size: 42px; color: rgba(255,255,255,0.5);
+    cursor: pointer; transition: color 0.2s;
+    user-select: none; background: none; border: none; padding: 20px;
+  }
+  .lightbox .arrow:hover { color: #fff; }
+  .lightbox .arrow.left { left: 8px; }
+  .lightbox .arrow.right { right: 8px; }
+  .lightbox .counter {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+    color: var(--text-dim); font-size: 13px; letter-spacing: 1px;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center; padding: 48px 24px 56px;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim); font-size: 13px; letter-spacing: 1px;
+  }
+  footer span { color: var(--gold); }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    nav a { font-size: 12px; padding: 6px 12px; }
+    section { padding: 32px 12px 48px; }
+    header { padding: 80px 16px 40px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav id="nav">
+  <a href="#s1" class="active">一 · 序章</a>
+  <a href="#s2">二 · 神性与王权</a>
+  <a href="#s3">三 · 生活与交流</a>
+</nav>
+
+<!-- Header -->
+<header>
+  <h1>吴哥窟展 · 流水</h1>
+  <p class="sub">2026.5.14 &nbsp; 798 遇见博物馆</p>
+  <div class="divider"></div>
+</header>
+
+<!-- Section 1: 序章 -->
+<section id="s1">
+  <div class="section-intro">
+    <h2>一 · 文明曙光 · 序章</h2>
+    <p>站在展厅门口，海报上的吴哥五塔剪影让人一下子就安静了。前言板上写着「从扶南到吴哥」，千年跨度压缩在几行字里。走进那道门之前，我在外面站了一会儿——不是犹豫，是想记住这个下午的光线和温度。</p>
+  </div>
+  <div class="grid" id="grid-s1"></div>
+</section>
+
+<!-- Section 2: 神性与王权 -->
+<section id="s2">
+  <div class="section-intro">
+    <h2>二 · 神性与王权</h2>
+    <p>高棉人用石头写了一千年的神谱。那些湿婆、毗湿奴、诃里诃罗的造像，不是让你「看懂」，是让你感受到一种被凝视的敬畏。阇耶跋摩七世的微笑安静地悬在展柜里，千年过去，他还在看着来来往往的人。</p>
+  </div>
+  <div class="grid" id="grid-s2"></div>
+</section>
+
+<!-- Section 3: 生活与交流 -->
+<section id="s3">
+  <div class="section-intro">
+    <h2>三 · 生活与交流</h2>
+    <p>神像之外，是普通人的高棉。陶罐、铜镜、农具、贸易的碎瓷片——这些东西不讲神的故事，它们讲的是人怎么活。最打动我的是一件小小的青铜油灯，展签上写着「公元七世纪」。一千三百年前，有人在它旁边吃过晚饭。</p>
+  </div>
+  <div class="sub-nav" id="subnav-s3">
+    <button class="active" data-group="s3-g1">组一 · 器物与日常</button>
+    <button data-group="s3-g2">组二 · 交流与商贸</button>
+  </div>
+  <div class="grid" id="grid-s3-g1"></div>
+  <div class="grid" id="grid-s3-g2" style="display:none;"></div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <p>摄于 <span>2026.5.14</span> · 北京 798 · 遇见博物馆</p>
+  <p style="margin-top:4px;">「遇见吴哥窟」—— 柬埔寨国家博物馆文物特展</p>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="close" id="lb-close">&times;</button>
+  <button class="arrow left" id="lb-prev">&#8249;</button>
+  <img id="lb-img" src="" alt="">
+  <button class="arrow right" id="lb-next">&#8250;</button>
+  <div class="counter" id="lb-counter"></div>
+</div>
+
+<script>
+// ── Image data ──
+const s1 = [8927,8928,8929,8930];
+const s2 = Array.from({length: 65}, (_,i) => 8935 + i);
+const s3g1 = Array.from({length: 80}, (_,i) => 9001 + i);  // 9001-9080
+const s3g2 = Array.from({length: 80}, (_,i) => 9081 + i);  // 9081-9160
+
+const sections = [
+  { grid: 'grid-s1',      images: s1,   id: 's1' },
+  { grid: 'grid-s2',      images: s2,   id: 's2' },
+  { grid: 'grid-s3-g1',   images: s3g1, id: 's3-g1' },
+  { grid: 'grid-s3-g2',   images: s3g2, id: 's3-g2' },
+];
+
+// ── Build thumb grid ──
+function buildGrid(gridId, nums) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = nums.map(n => `
+    <div class="grid-item" data-img="IMG_${n}">
+      <img class="lazy" data-src="thumbnails/thumb_IMG_${n}.jpg" alt="IMG_${n}">
+    </div>
+  `).join('');
+}
+
+sections.forEach(s => buildGrid(s.grid, s.images));
+
+// ── Lazy load ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const img = entry.target;
+    img.src = img.dataset.src;
+    img.classList.remove('lazy');
+    img.classList.add('loaded');
+    img.onload = () => img.classList.add('loaded');
+    observer.unobserve(img);
+  });
+}, { rootMargin: '200px' });
+
+document.querySelectorAll('img.lazy').forEach(img => observer.observe(img));
+
+// ── Lightbox ──
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lb-img');
+const lbCounter = document.getElementById('lb-counter');
+let lbImages = [];
+let lbIndex = 0;
+
+function openLightbox(clickedItem) {
+  const sectionGrid = clickedItem.closest('.grid');
+  const items = [...sectionGrid.querySelectorAll('.grid-item')];
+  lbImages = items.map(item => item.dataset.img);
+  lbIndex = items.indexOf(clickedItem);
+  showImage();
+  lb.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function showImage() {
+  const name = lbImages[lbIndex];
+  lbImg.src = `fullsize/${name}.jpg`;
+  lbCounter.textContent = `${lbIndex + 1} / ${lbImages.length}`;
+  if (lbImg.src.includes('#') === false) {
+    lbImg.alt = name;
+  }
+}
+
+function closeLightbox() {
+  lb.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function lbNext() { lbIndex = (lbIndex + 1) % lbImages.length; showImage(); }
+function lbPrev() { lbIndex = (lbIndex - 1 + lbImages.length) % lbImages.length; showImage(); }
+
+// Click thumb -> open
+document.addEventListener('click', e => {
+  const item = e.target.closest('.grid-item');
+  if (item) openLightbox(item);
+});
+
+document.getElementById('lb-close').addEventListener('click', closeLightbox);
+document.getElementById('lb-next').addEventListener('click', lbNext);
+document.getElementById('lb-prev').addEventListener('click', lbPrev);
+
+lb.addEventListener('click', e => {
+  if (e.target === lb) closeLightbox();
+});
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowRight') lbNext();
+  if (e.key === 'ArrowLeft') lbPrev();
+});
+
+// ── Sub-nav for section 3 ──
+document.getElementById('subnav-s3').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const group = btn.dataset.group;
+  document.querySelectorAll('#subnav-s3 button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('grid-s3-g1').style.display = group === 's3-g1' ? 'grid' : 'none';
+  document.getElementById('grid-s3-g2').style.display = group === 's3-g2' ? 'grid' : 'none';
+});
+
+// ── Nav highlight on scroll ──
+const navLinks = document.querySelectorAll('nav a');
+const sectionEls = [document.getElementById('s1'), document.getElementById('s2'), document.getElementById('s3')];
+
+window.addEventListener('scroll', () => {
+  const scrollY = window.scrollY + 120;
+  let current = 's1';
+  sectionEls.forEach(el => { if (el && el.offsetTop <= scrollY) current = el.id; });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+  });
+});
+
+// Smooth scroll for nav
+navLinks.forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.getElementById(a.getAttribute('href').slice(1));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+
+</body>
+</html>
